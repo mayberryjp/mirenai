@@ -562,6 +562,27 @@ def test_aaaa_returns_nodata_when_ipv6_disabled() -> None:
     reply = resolver.handle(DNSRecord.question("example.com", "AAAA"), "1.2.3.4")
     assert reply.header.rcode == RCODE.NOERROR
     assert len(reply.rr) == 0
+    assert len(reply.auth) == 1
+    assert reply.auth[0].rtype == QTYPE.SOA
+    assert reply.auth[0].ttl == reply.auth[0].rdata.times[4] == 3600
+
+
+@pytest.mark.parametrize("ttl", [0, 60, 2147483647])
+@pytest.mark.parametrize("source", ["ipv6_disabled", "private_ptr", "override"])
+def test_generated_nodata_advertises_configured_negative_ttl(ttl: int, source: str) -> None:
+    settings = RuntimeSettings(negative_cache_ttl=ttl, ipv6_enabled=source != "ipv6_disabled")
+    policies = [PolicyRule("*", "*", "override", override_response="192.0.2.1")]
+    name = "1.0.0.10.in-addr.arpa" if source == "private_ptr" else "example.com"
+    qtype = "PTR" if source == "private_ptr" else "AAAA"
+    resolver = _make_resolver(policies, settings)
+    reply = DNSRecord.parse(resolver.handle(DNSRecord.question(name, qtype), "10.0.0.1").pack())
+    assert reply.header.rcode == RCODE.NOERROR
+    assert reply.rr == []
+    assert len(reply.auth) == 1
+    soa = reply.auth[0]
+    assert soa.rtype == QTYPE.SOA
+    assert str(soa.rname) == name + "."
+    assert soa.ttl == soa.rdata.times[4] == ttl
 
 
 def test_a_query_unaffected_when_ipv6_disabled() -> None:

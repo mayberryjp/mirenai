@@ -37,6 +37,7 @@ class RuntimeSettings:
     cache_max_ttl: int = 3600
     cache_min_ttl: int = 0
     cache_max_entries: int = 10000
+    negative_cache_ttl: int = 3600
     forward_timeout: float = 5.0
     default_action: str = "forward"
     refresh_seconds: int = 10

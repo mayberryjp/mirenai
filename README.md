@@ -338,9 +338,20 @@ still counts regular query-log rows); deleting a host removes its denial history
 
 Stored in the database, read with `GET /settings`, changed with `PUT /settings`:
 `cache_enabled`, `cache_max_ttl`, `cache_min_ttl`, `cache_max_entries`,
+`negative_cache_ttl`,
 `forward_timeout`, `default_action`, `refresh_seconds`, `query_flush_seconds`,
 `log_queries`, `ipv6_enabled`, `drop_private_ptr`,
 `discord_notifications_enabled`, `discord_webhook_url`, `discord_query_types`.
+
+`negative_cache_ttl` defaults to 3600 seconds (one hour). Locally generated
+NODATA replies include an authority SOA with this value as both its TTL and
+MINIMUM, allowing clients to cache the missing record type. This covers disabled
+IPv6, missing local-zone/override record types, and suppressed private PTR lookups.
+Set it to `0` to prevent negative caching; accepted values are 0 through
+2147483647. Forwarded replies and policy/blocklist NXDOMAIN replies are unchanged.
+This setting is independent of `cache_enabled` and the forwarded-cache TTL clamps.
+Clients may retain a negative answer until its advertised TTL expires even after
+you enable IPv6 or add a record.
 
 `drop_private_ptr` (on by default) answers reverse (`PTR`) lookups for RFC1918
 private addresses with NODATA, and skips logging them, unless the address is

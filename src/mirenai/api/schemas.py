@@ -285,6 +285,7 @@ class SettingsUpdate(BaseModel):
     cache_max_ttl: int | None = None
     cache_min_ttl: int | None = None
     cache_max_entries: int | None = None
+    negative_cache_ttl: int = Field(default=3600, ge=0, le=2147483647)
     forward_timeout: float | None = None
     default_action: str | None = None
     refresh_seconds: int | None = None

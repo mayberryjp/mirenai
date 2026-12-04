@@ -12,7 +12,7 @@ import time
 from ipaddress import IPv4Address, IPv4Network, IPv6Address, ip_address
 from itertools import groupby
 
-from dnslib import AAAA, CNAME, PTR, QTYPE, RCODE, RR, A, DNSRecord
+from dnslib import AAAA, CNAME, PTR, QTYPE, RCODE, RR, SOA, A, DNSRecord
 
 from mirenai.domain.blocklist import is_blocked
 from mirenai.domain.cache import TTLCache
@@ -233,7 +233,25 @@ class DnsResolver:
     def _nodata(self, request: DNSRecord) -> DNSRecord:
         # NOERROR with no answers (NODATA): the name exists but has no record of this
         # type, so clients fall back to an A lookup instead of treating it as missing.
-        return request.reply()
+        reply = request.reply()
+        self._add_nodata_soa(reply, request.q.qname)
+        return reply
+
+    def _add_nodata_soa(self, reply: DNSRecord, owner: object) -> None:
+        ttl = self._state.settings.negative_cache_ttl
+        # Local records have no zone apex; scope the synthetic SOA to the exact
+        # name so negative caching does not claim authority over parent domains.
+        reply.add_auth(RR(
+            owner,
+            QTYPE.SOA,
+            rclass=reply.q.qclass,
+            ttl=ttl,
+            rdata=SOA(
+                "ns.mirenai.invalid.",
+                "hostmaster.mirenai.invalid.",
+                (1, 3600, 600, 86400, ttl),
+            ),
+        ))
 
     def _override(self, request: DNSRecord, rule: PolicyRule) -> DNSRecord:
         reply = request.reply()
@@ -255,6 +273,7 @@ class DnsResolver:
                 reply.add_answer(RR(question.qname, QTYPE.AAAA, ttl=ttl, rdata=AAAA(str(addr))))
                 added += 1
         if added == 0:
+            self._add_nodata_soa(reply, question.qname)
             log.warning(
                 "override for %s produced no answers for type %s",
                 rule.domain,
@@ -292,6 +311,8 @@ class DnsResolver:
             self._add_records(reply, question.qname, records.get(name, RTYPE_CNAME))
         elif qtype == QTYPE.PTR:
             self._add_records(reply, question.qname, records.get(name, RTYPE_PTR))
+        if qtype not in (QTYPE.A, QTYPE.AAAA) and not reply.rr:
+            self._add_nodata_soa(reply, question.qname)
         return reply
 
     def _add_address_chain(
@@ -316,6 +337,7 @@ class DnsResolver:
             return
         alias = records.cname(name)
         if alias is None:
+            self._add_nodata_soa(reply, owner)
             return
         reply.add_answer(RR(owner, QTYPE.CNAME, ttl=alias.ttl, rdata=CNAME(alias.value)))
         if records.owns(alias.value):

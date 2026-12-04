@@ -30,6 +30,7 @@ _INT_KEYS = frozenset(
         "cache_max_ttl",
         "cache_min_ttl",
         "cache_max_entries",
+        "negative_cache_ttl",
         "refresh_seconds",
         "query_flush_seconds",
     }

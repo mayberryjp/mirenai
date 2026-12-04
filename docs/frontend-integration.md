@@ -662,6 +662,7 @@ always present.
 | `cache_max_ttl`      | int    | `3600`   | upper clamp for cached TTLs (seconds)             |
 | `cache_min_ttl`      | int    | `0`      | lower clamp for cached TTLs (seconds)             |
 | `cache_max_entries`  | int    | `10000`  | LRU capacity                                      |
+| `negative_cache_ttl` | int    | `3600`   | client negative-cache lifetime in seconds for locally generated NODATA; 0 disables negative caching; range 0-2147483647 |
 | `forward_timeout`    | float  | `5.0`    | upstream query timeout (seconds)                  |
 | `default_action`     | string | `"forward"` | applied when no policy matches; `deny` or `forward` |
 | `refresh_seconds`    | int    | `10`     | how often the DNS server reloads config           |
@@ -681,7 +682,18 @@ Partial update — send only the keys you want to change. → `{ "status": "ok",
 ```json
 { "cache_enabled": false, "default_action": "forward" }
 ```
-Validation: `default_action` must be `deny` or `forward`. Unknown keys are rejected (`422`). There is no per-field range validation on the numeric settings beyond type — send sensible values. Always returns `200` with the full merged settings; there is no `404`.
+Validation: `default_action` must be `deny` or `forward`. Unknown keys are rejected (`422`). `negative_cache_ttl` must be an integer from 0 through 2147483647 and cannot be `null`; invalid values return `422 validation_error`. Other numeric settings have no per-field range validation beyond type — send sensible values. Always returns `200` with the full merged settings; there is no `404`.
+
+Locally generated NODATA responses advertise `negative_cache_ttl` in both the
+authority SOA's TTL and MINIMUM fields, with the SOA owner scoped to the exact
+name lacking the requested type (the terminal target for a local CNAME chain).
+This applies to disabled-IPv6 AAAA queries, missing local-zone or override record
+types, and suppressed private PTR lookups. The SOA uses synthetic names under
+`mirenai.invalid`; these are not upstream resolvers.
+Forwarded responses and policy/blocklist NXDOMAIN responses are unchanged.
+The setting is independent of `cache_enabled`, `cache_min_ttl`, and `cache_max_ttl`.
+Edits apply on the next settings reload; client-side negative caches may retain
+previous answers until their advertised TTL expires.
 
 Discord fields cannot be `null`. The webhook URL is trimmed and must be an HTTPS
 URL on `discord.com` or `discordapp.com` with path
