@@ -50,8 +50,9 @@ def send_notification(
     name = " ".join((client_name or "").split())[:255]
     name = re.sub(r"([\\`*_{}\[\]()<>~|])", r"\\\1", name)
     client = f"{name} ({event.client})" if name else event.client
+    domain = re.sub(r"([\\`*_{}\[\]()<>~|])", r"\\\1", event.domain)
     content = (
-        f"{icon} **{outcome}**: **{client}** queried **{event.domain}** "
+        f"{icon} **{outcome}**: **{client}** queried **{domain}** "
         f"for the first time ({event.qtype}; action: {event.action}; "
         f"DNS: {event.rcode}; first seen: {event.first_seen.isoformat()})."
     )

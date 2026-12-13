@@ -648,3 +648,29 @@ def test_resolver_captures_query_type_flag(qtype: str) -> None:
     assert captured[0].qtype == qtype
     assert captured[0].query_type_enabled is False
     assert captured[0].notifications_enabled is True
+
+
+
+@pytest.mark.parametrize(("raw_domain", "escaped_domain"), [
+    ("[router](https://notice.example/)", r"\[router\]\(https://notice.example/\)"),
+    ("||private.example||", r"\|\|private.example\|\|"),
+    ("`code`.example.com", r"\`code\`.example.com"),
+    ("*star*.example.com", r"\*star\*.example.com"),
+])
+def test_discord_escapes_domain_markdown(
+    monkeypatch: pytest.MonkeyPatch, raw_domain: str, escaped_domain: str,
+) -> None:
+    import json
+
+    response = Mock(status=204)
+    response.__enter__ = Mock(return_value=response)
+    response.__exit__ = Mock(return_value=False)
+    opener = Mock()
+    opener.open.return_value = response
+    monkeypatch.setattr(discord, "build_opener", lambda *args: opener)
+
+    event = _event(domain=raw_domain)
+    discord.send_notification(WEBHOOK, event)
+    request = opener.open.call_args.args[0]
+    payload = json.loads(request.data)
+    assert f"queried **{escaped_domain}**" in payload["content"]
