@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from typing import Any
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
@@ -66,7 +67,7 @@ def fetch_device(ip: str) -> SandoDevice | None:
             log.debug("sando has no record for %s (GET %s)", ip, url)
             return None
         raise SandoError(f"HTTP {exc.code}") from exc
-    except (URLError, TimeoutError, ValueError, OSError) as exc:
+    except (URLError, HTTPException, TimeoutError, ValueError, OSError) as exc:
         raise SandoError(f"{type(exc).__name__}: {exc}") from exc
     if not isinstance(payload, dict) or payload.get("error"):
         log.debug("sando returned no usable host for %s (GET %s)", ip, url)

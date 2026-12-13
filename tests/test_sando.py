@@ -154,3 +154,18 @@ def test_sync_host_unknown_device_returns_none(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(sando, "update_host_by_ip", lambda ip, data: calls.append((ip, data)))
     assert sando.sync_host_from_sando("10.0.0.5") is None
     assert calls == []
+
+
+
+def test_fetch_device_http_exception_raises_sando_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    from http.client import IncompleteRead
+
+    _configure(monkeypatch)
+
+    class _TruncatedResponse(_FakeResponse):
+        def read(self) -> bytes:
+            raise IncompleteRead(b'{"local_description": "part')
+
+    monkeypatch.setattr(sando, "urlopen", lambda *a, **k: _TruncatedResponse(b""))
+    with pytest.raises(sando.SandoError, match="IncompleteRead"):
+        sando.fetch_device("10.0.0.5")
