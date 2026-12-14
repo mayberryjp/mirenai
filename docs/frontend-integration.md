@@ -1193,7 +1193,8 @@ Return the queries this client made in the last `seconds`. →
 - `{ip}` must be a valid IP address (`422 validation_error` otherwise).
 - `seconds` (optional int, default `60`): lookback window; must be positive.
   Because events are retained ~1 hour, longer windows just return everything
-  still retained.
+  still retained. Values extending before the earliest supported datetime return
+  `422 validation_error`.
 - `limit` (optional int): cap the number of rows returned (most recent first);
   must be positive when given. There is no `offset`/paging — this is a live tail.
 

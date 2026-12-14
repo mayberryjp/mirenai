@@ -133,3 +133,20 @@ def test_recent_queries_endpoint_rejects_non_positive_seconds(temp_config_db: No
     app = TestApp(create_app())
     resp = app.get("/clients/10.0.0.5/queries?seconds=0", status=422)
     assert resp.json["code"] == "validation_error"
+
+
+@pytest.mark.parametrize('seconds', ['100000000000', '1000000000000000000000000000'])
+def test_recent_queries_endpoint_rejects_unrepresentable_lookback(
+    temp_config_db: None, seconds: str
+) -> None:
+    app = TestApp(create_app())
+    result = app.get(f'/clients/10.0.0.5/queries?seconds={seconds}', status=422).json
+    assert result['code'] == 'validation_error'
+    assert result['detail'] == 'seconds exceeds the supported datetime range'
+
+
+def test_recent_queries_endpoint_accepts_long_representable_lookback(temp_config_db: None) -> None:
+    app = TestApp(create_app())
+    result = app.get('/clients/10.0.0.5/queries?seconds=3153600000').json
+    assert result['seconds'] == 3153600000
+    assert result['queries'] == []

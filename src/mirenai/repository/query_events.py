@@ -16,6 +16,10 @@ from mirenai.db import session_scope
 from mirenai.domain.queryevents import QueryEvent
 from mirenai.repository.models import ClientQueryEvent
 
+class LookbackOutOfRange(ValueError):
+    """A lookback extends before the earliest representable datetime."""
+
+
 # How long individual query events are retained before being pruned.
 RETENTION_SECONDS = 3600
 
@@ -55,7 +59,10 @@ def list_recent_queries(
     client: str, seconds: int, limit: int | None = None
 ) -> list[dict[str, Any]]:
     """Return a client's query events from the last ``seconds``, newest first."""
-    cutoff = datetime.now() - timedelta(seconds=seconds)
+    try:
+        cutoff = datetime.now() - timedelta(seconds=seconds)
+    except OverflowError as exc:
+        raise LookbackOutOfRange("seconds exceeds the supported datetime range") from exc
     stmt = (
         select(ClientQueryEvent)
         .where(ClientQueryEvent.client == client, ClientQueryEvent.created_at >= cutoff)
