@@ -64,7 +64,9 @@ def list_client_requests(
         stmt = stmt.where(ClientRequest.client == client)
     stmt = stmt.order_by(ClientRequest.hits.desc(), ClientRequest.id)
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         return [_to_dict(row) for row in rows]

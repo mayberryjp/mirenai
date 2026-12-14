@@ -50,7 +50,9 @@ def list_blocklist_size(
         stmt = stmt.where(BlocklistSizeHourly.hour_start >= datetime.now() - timedelta(hours=hours))
     stmt = stmt.order_by(BlocklistSizeHourly.hour_start.desc())
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         return [_to_dict(row) for row in rows]

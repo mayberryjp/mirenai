@@ -128,8 +128,11 @@ def list_client_stats(
     if hours is not None:
         stmt = stmt.where(ClientHourlyStat.hour_start >= now - timedelta(hours=hours))
     stmt = stmt.order_by(ClientHourlyStat.hour_start.desc(), ClientHourlyStat.client)
-    if limit is not None and not fill:
-        stmt = stmt.limit(limit).offset(offset)
+    if not fill:
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        if offset:
+            stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         dicts = [_to_dict(row) for row in rows]
@@ -223,8 +226,11 @@ def list_site_hourly_stats(
     if hours is not None:
         stmt = stmt.where(ClientHourlyStat.hour_start >= now - timedelta(hours=hours))
     stmt = stmt.group_by(ClientHourlyStat.hour_start).order_by(ClientHourlyStat.hour_start.desc())
-    if limit is not None and not fill:
-        stmt = stmt.limit(limit).offset(offset)
+    if not fill:
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        if offset:
+            stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.execute(stmt).all()
         dicts = [_site_to_dict(row) for row in rows]

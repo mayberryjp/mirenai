@@ -40,7 +40,9 @@ def _to_dict(zone: LocalZone) -> dict[str, Any]:
 def list_local_zones(limit: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
     stmt = select(LocalZone).order_by(LocalZone.id)
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         return [_to_dict(row) for row in rows]
@@ -132,7 +134,9 @@ def list_records(
         .order_by(LocalDnsRecord.name, LocalDnsRecord.rtype, LocalDnsRecord.value)
     )
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with session_scope() as session:
         return [_record_to_dict(row) for row in session.scalars(stmt).all()]
 
@@ -175,7 +179,9 @@ def list_all_records(
         .order_by(LocalDnsRecord.name, LocalDnsRecord.rtype, LocalDnsRecord.value)
     )
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.execute(stmt).all()
     return [{**_record_to_dict(record), "zone_name": zone_name} for record, zone_name in rows]
