@@ -86,6 +86,84 @@ def test_handler_passes_trusted_client(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(server_mod.DNSHandler, "handle", lambda self: called.append(True))
     resolver = _FakeResolver(trusted=True)
     handler = _make_handler(resolver, "10.2.10.5")
+    import socket
+    handler.server.socket_type = socket.SOCK_DGRAM
     handler.handle()
     assert called == [True]
     assert resolver.recorded == []
+
+
+def test_trusted_tcp_query_accepts_fragmented_length_and_body() -> None:
+    import socket
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    class FragmentedSocket:
+        def __init__(self) -> None:
+            self.parts = [b"\x00", b"\x04", b"ab", b"cd"]
+            self.sent = b""
+
+        def recv(self, size: int) -> bytes:
+            part = self.parts.pop(0) if self.parts else b""
+            assert len(part) <= size
+            return part
+
+        def sendall(self, data: bytes) -> None:
+            self.sent += data
+
+    handler = _make_handler(_FakeResolver(trusted=True), "10.2.10.5")
+    logger = SimpleNamespace(log_recv=Mock(), log_send=Mock(), log_error=Mock())
+    handler.server.socket_type = socket.SOCK_STREAM
+    handler.server.logger = logger
+    handler.request = FragmentedSocket()
+    handler.get_reply = Mock(return_value=b"reply")
+    handler.handle()
+    handler.get_reply.assert_called_once_with(b"abcd")
+    assert handler.request.sent == b"\x00\x05reply"
+    logger.log_error.assert_not_called()
+
+
+@pytest.mark.parametrize("parts", [[b"\x00", b""], [b"\x00\x04", b"ab", b""]])
+def test_truncated_tcp_query_is_not_passed_to_resolver(parts: list[bytes]) -> None:
+    import socket
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    handler = _make_handler(_FakeResolver(trusted=True), "10.2.10.5")
+    handler.server.socket_type = socket.SOCK_STREAM
+    handler.server.logger = SimpleNamespace(log_error=Mock())
+    handler.request = SimpleNamespace(recv=Mock(side_effect=parts), sendall=Mock())
+    handler.get_reply = Mock()
+    handler.handle()
+    handler.get_reply.assert_not_called()
+    handler.request.sendall.assert_not_called()
+    handler.server.logger.log_error.assert_called_once_with(handler, "Request Truncated")
+
+
+def test_fragmented_tcp_dns_request_resolves() -> None:
+    import socket
+    import struct
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from dnslib import DNSRecord
+
+    class Resolver(_FakeResolver):
+        def resolve(self, request: DNSRecord, handler: object) -> DNSRecord:
+            return request.reply()
+
+    request = DNSRecord.question("example.com").pack()
+    frame = struct.pack("!H", len(request)) + request
+    pieces = [frame[:1], frame[1:2], frame[2:5], frame[5:]]
+    handler = _make_handler(Resolver(trusted=True), "10.2.10.5")
+    handler.server.socket_type = socket.SOCK_STREAM
+    handler.server.logger = SimpleNamespace(
+        log_recv=Mock(), log_send=Mock(), log_error=Mock(),
+        log_request=Mock(), log_reply=Mock(),
+    )
+    handler.request = SimpleNamespace(recv=Mock(side_effect=pieces), sendall=Mock())
+    handler.handle()
+    response = handler.request.sendall.call_args.args[0]
+    assert struct.unpack("!H", response[:2])[0] == len(response[2:])
+    assert str(DNSRecord.parse(response[2:]).q.qname) == "example.com."
+    handler.server.logger.log_error.assert_not_called()
