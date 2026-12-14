@@ -63,6 +63,12 @@ def read_pagination() -> tuple[bool, int | None, int, dict[str, Any] | None]:
         return False, None, 0, error(
             "validation_error", "Invalid request", 422, "limit and offset must be integers"
         )
+    sqlite_min, sqlite_max = -(2**63), 2**63 - 1
+    if any(value is not None and not sqlite_min <= value <= sqlite_max for value in (limit, offset)):
+        return False, None, 0, error(
+            "validation_error", "Invalid request", 422,
+            "limit and offset must fit a signed 64-bit integer",
+        )
     return True, limit, offset, None
 
 

@@ -89,6 +89,7 @@ List endpoints (`/policies`, `/upstreams`, `/blocklists`, `/blocklists/{id}/doma
   - `offset` defaults to `0` when only `limit` is given.
   - `limit` may be omitted while `offset` is present.
 - **Non-integer `limit`/`offset` →** `422 validation_error`, `detail: "limit and offset must be integers"`.
+- **Out-of-range `limit`/`offset` →** `422 validation_error`, `detail: "limit and offset must fit a signed 64-bit integer"`.
 
 Example: `GET /policies?limit=25&offset=50` → up to 25 policies starting at row 51, with `total` = total number of policies.
 

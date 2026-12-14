@@ -101,3 +101,26 @@ def test_switch_action_and_conflicts(policy_client: TestApp) -> None:
     policy_client.put_json(path, {"domain": "other.test"}, status=409)
     policy_client.put_json(path, {"action": "forward", "override_response": None})
     assert policy_client.get("/policies?action=override").json["total"] == 0
+
+@pytest.mark.parametrize('query', [
+    'limit=9223372036854775808',
+    'offset=9223372036854775808',
+    'limit=-9223372036854775809',
+    'offset=-9223372036854775809',
+])
+def test_pagination_rejects_integers_outside_sqlite_range(
+    policy_client: TestApp, query: str
+) -> None:
+    result = policy_client.get(f'/policies?{query}', status=422).json
+    assert result['code'] == 'validation_error'
+    assert result['detail'] == 'limit and offset must fit a signed 64-bit integer'
+
+
+@pytest.mark.parametrize('query', [
+    'limit=9223372036854775807',
+    'offset=9223372036854775807',
+    'limit=-9223372036854775808',
+    'offset=-9223372036854775808',
+])
+def test_pagination_accepts_sqlite_integer_boundaries(policy_client: TestApp, query: str) -> None:
+    assert policy_client.get(f'/policies?{query}').status_code == 200
