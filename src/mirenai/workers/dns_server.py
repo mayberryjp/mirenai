@@ -7,12 +7,14 @@ aggregating query-log buffer. Started by supervisord as its own program.
 
 from __future__ import annotations
 
+import socket
+import struct
 import threading
 import time
 from collections.abc import Callable
 from typing import Any
 
-from dnslib import RCODE
+from dnslib import DNSError, RCODE
 from dnslib.server import BaseResolver, DNSHandler, DNSServer
 
 from mirenai.config import settings
@@ -189,7 +191,36 @@ class ScreeningDNSHandler(DNSHandler):  # type: ignore[misc]  # dnslib is untype
         if not resolver.is_trusted(client_ip):
             resolver.record_foreign(client_ip)
             return
-        super().handle()
+        if self.server.socket_type != socket.SOCK_STREAM:
+            super().handle()
+            return
+
+        self.protocol = "tcp"
+        try:
+            prefix = self._read_exact(2)
+            if prefix is None:
+                self.server.logger.log_error(self, "Request Truncated")
+                return
+            length = struct.unpack("!H", prefix)[0]
+            data = self._read_exact(length)
+            if data is None:
+                self.server.logger.log_error(self, "Request Truncated")
+                return
+            self.server.logger.log_recv(self, data)
+            reply = self.get_reply(data)
+            self.server.logger.log_send(self, reply)
+            self.request.sendall(struct.pack("!H", len(reply)) + reply)
+        except (DNSError, OSError) as exc:
+            self.server.logger.log_error(self, exc)
+
+    def _read_exact(self, length: int) -> bytes | None:
+        data = bytearray()
+        while len(data) < length:
+            chunk = self.request.recv(length - len(data))
+            if not chunk:
+                return None
+            data.extend(chunk)
+        return bytes(data)
 
 
 def _build_state() -> RuntimeState:

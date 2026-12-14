@@ -363,8 +363,9 @@ apply without a restart.
 ## How it's put together
 
 - **DNS server** (`mirenai.workers.dns_server`) — serves UDP and TCP, applies
-  policy, caches forwarded answers, tracks clients, and records stats. Its own
-  process.
+  policy, caches forwarded answers, tracks clients, and records stats. TCP queries
+  are accepted even when their length prefix or payload arrives in fragments.
+  Its own process.
 - **Blocklist downloader** (`mirenai.workers.blocklist_downloader`) — fetches each
   enabled blocklist when its interval elapses and stores the domains. Also samples
   the total enabled-blocklist size into an hourly series (retained ~500 hours) for
