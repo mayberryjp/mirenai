@@ -74,8 +74,11 @@ def list_cache_outcomes(
     if hours is not None:
         stmt = stmt.where(CacheOutcomeHourly.hour_start >= now - timedelta(hours=hours))
     stmt = stmt.order_by(CacheOutcomeHourly.hour_start.desc(), CacheOutcomeHourly.reason)
-    if limit is not None and not fill:
-        stmt = stmt.limit(limit).offset(offset)
+    if not fill:
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        if offset:
+            stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         dicts = [_to_dict(row) for row in rows]

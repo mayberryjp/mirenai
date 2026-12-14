@@ -118,7 +118,9 @@ def list_queries(
     for condition in _filters(search, client):
         stmt = stmt.where(condition)
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         # Retained history lives in stats.db, so merge it after reading the query-log page.

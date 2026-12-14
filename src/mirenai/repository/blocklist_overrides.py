@@ -29,7 +29,9 @@ def _to_dict(override: BlocklistOverride) -> dict[str, Any]:
 def list_overrides(limit: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
     stmt = select(BlocklistOverride).order_by(BlocklistOverride.domain)
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         return [_to_dict(row) for row in rows]

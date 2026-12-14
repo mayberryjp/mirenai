@@ -130,3 +130,17 @@ def test_cache_outcomes_route_fill(temp_config_db: None) -> None:
     # dense: the current hour carries a row for every outcome bucket
     reasons = {r["reason"] for r in rows if r["hour_start"] == hour.isoformat()}
     assert reasons == set(CACHE_OUTCOME_REASONS)
+
+
+def test_cache_outcome_offset_without_limit_and_fill(temp_config_db: None) -> None:
+    now = _floor(datetime.now())
+    for index in range(3):
+        _insert(now - timedelta(hours=index), 'cached', index + 1)
+    all_rows = repo.list_cache_outcomes()
+    assert repo.list_cache_outcomes(offset=1) == all_rows[1:]
+    assert repo.list_cache_outcomes(offset=99) == []
+    assert repo.list_cache_outcomes(limit=1, offset=1) == all_rows[1:2]
+    # Filled chart data deliberately ignores pagination parameters.
+    assert repo.list_cache_outcomes(hours=3, fill=True, offset=99) == repo.list_cache_outcomes(
+        hours=3, fill=True
+    )

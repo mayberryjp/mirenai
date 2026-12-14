@@ -55,7 +55,9 @@ def record_foreign_clients(rows: list[ForeignClientAgg]) -> None:
 def list_foreign_clients(limit: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
     stmt = select(ForeignClient).order_by(ForeignClient.last_seen.desc(), ForeignClient.id.desc())
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         return [_to_dict(row) for row in rows]

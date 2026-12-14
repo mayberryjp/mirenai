@@ -40,7 +40,9 @@ def _to_dict(blocklist: Blocklist) -> dict[str, Any]:
 def list_blocklists(limit: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
     stmt = select(Blocklist).order_by(Blocklist.id)
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         return [_to_dict(row) for row in rows]
@@ -147,7 +149,9 @@ def list_domains(
         .order_by(BlocklistDomain.domain)
     )
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with blocklist_session_scope() as session:
         return list(session.scalars(stmt).all())
 
@@ -189,7 +193,9 @@ def list_new_domains(
         stmt = stmt.where(BlocklistDomain.blocklist_id == blocklist_id)
     stmt = stmt.order_by(BlocklistDomain.first_seen.desc(), BlocklistDomain.id.desc())
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with blocklist_session_scope() as session:
         rows = session.execute(stmt).all()
     if not rows:
@@ -244,7 +250,9 @@ def search_domains(
         .order_by(BlocklistDomain.domain, BlocklistDomain.blocklist_id)
     )
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with blocklist_session_scope() as session:
         rows = session.execute(stmt).all()
     if not rows:

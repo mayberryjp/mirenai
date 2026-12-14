@@ -94,7 +94,9 @@ def record_hosts(counts: dict[str, int]) -> None:
 def list_hosts(limit: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
     stmt = select(Host).order_by(Host.last_seen.desc(), Host.id)
     if limit is not None:
-        stmt = stmt.limit(limit).offset(offset)
+        stmt = stmt.limit(limit)
+    if offset:
+        stmt = stmt.offset(offset)
     with hosts_session_scope() as session:
         rows = session.scalars(stmt).all()
         hosts = [_to_dict(row) for row in rows]

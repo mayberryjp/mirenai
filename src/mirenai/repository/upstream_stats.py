@@ -93,8 +93,11 @@ def list_upstream_rtt(
     if hours is not None:
         stmt = stmt.where(UpstreamHourlyRtt.hour_start >= now - timedelta(hours=hours))
     stmt = stmt.order_by(UpstreamHourlyRtt.hour_start.desc(), UpstreamHourlyRtt.address)
-    if limit is not None and not fill:
-        stmt = stmt.limit(limit).offset(offset)
+    if not fill:
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        if offset:
+            stmt = stmt.offset(offset)
     with session_scope() as session:
         rows = session.scalars(stmt).all()
         dicts = [_to_dict(row) for row in rows]

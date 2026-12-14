@@ -208,3 +208,15 @@ def test_queries_retained_history_lookups_are_batched(temp_config_db: None) -> N
         assert lookups == [2]
     finally:
         event.remove(engine, "before_cursor_execute", capture)
+
+
+def test_queries_offset_without_limit(client: TestApp, temp_config_db: None) -> None:
+    for domain in ('one.example', 'two.example', 'three.example'):
+        _add_query('10.0.0.1', domain)
+    all_rows = client.get('/queries').json['queries']
+    offset = client.get('/queries?offset=1').json
+    assert [row['id'] for row in offset['queries']] == [row['id'] for row in all_rows[1:]]
+    assert offset['total'] == 3
+    assert client.get('/queries?offset=99').json['queries'] == []
+    limited = client.get('/queries?limit=1&offset=1').json['queries']
+    assert [row['id'] for row in limited] == [all_rows[1]['id']]

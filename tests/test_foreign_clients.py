@@ -170,3 +170,16 @@ def test_clear_foreign_clients_route(temp_config_db: None) -> None:
     assert resp.status_code == 200
     assert resp.json == {"status": "ok", "deleted": 2}
     assert repo.count_foreign_clients() == 0
+
+
+def test_foreign_client_offset_without_limit(temp_config_db: None) -> None:
+    now = datetime.now()
+    for index in range(3):
+        _insert(f'192.0.2.{index + 1}', index + 1, now + timedelta(seconds=index))
+    app = TestApp(create_app())
+    all_rows = app.get('/foreign-clients').json['foreign_clients']
+    page = app.get('/foreign-clients?offset=1').json
+    assert page['foreign_clients'] == all_rows[1:]
+    assert page['total'] == 3
+    assert app.get('/foreign-clients?offset=100').json['foreign_clients'] == []
+    assert app.get('/foreign-clients?limit=1&offset=1').json['foreign_clients'] == all_rows[1:2]

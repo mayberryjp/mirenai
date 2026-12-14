@@ -316,7 +316,8 @@ per-endpoint shapes.
 | Trusted networks | `GET/POST /trusted-networks`, `GET/DELETE /trusted-networks/{id}` — source-subnet allowlist      |
 | Foreign clients | `GET /foreign-clients` — source IPs dropped by the trusted-network screen (per-IP hit counts) |
 
-List endpoints take optional `limit`/`offset`.
+List endpoints take optional `limit`/`offset`. An `offset` can be used without a
+`limit` to skip rows and return the rest.
 
 **Top policy-denied domains:** `GET /queries/top-denied?limit=10` returns domains
 ranked by actual DNS queries resolved with action `deny`, including explicit
