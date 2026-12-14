@@ -308,7 +308,7 @@ per-endpoint shapes.
 | Blocklists   | `GET/POST /blocklists`, `GET/PUT/DELETE /blocklists/{id}`, `GET /blocklists/{id}/domains`, `GET /blocklists/search`, `GET /blocklists/recent` (newest entries by first-seen), `GET /blocklists/size-history` (hourly size), `POST /blocklists/{id}/refresh`, `GET/POST /blocklists/overrides`, `DELETE /blocklists/overrides/{id}` |
 | Local zones  | `GET/POST /local-zones`, `GET/PUT/DELETE /local-zones/{id}`, `GET /local-zones/{id}/records`, `POST /local-zones/{id}/refresh`, `GET /local-records` |
 | Query log    | `GET /queries` (paginated, `?search=` by client or domain, `?client=` exact IP), `GET /queries/top-blocked`, `GET /queries/top-denied` (actual policy-denial counts, `?limit=`, `?client=`), `DELETE /queries` |
-| Recent queries | `GET /clients/{ip}/queries` — live per-client request/response events (`?seconds=`, `?limit=`)     |
+| Recent queries | `GET /clients/{ip}/queries` — live per-client request/response events (`?seconds=`, `?limit=`); lookbacks must fit the supported datetime range |
 | Stats        | `GET /stats`, `GET /stats/site`, `GET /stats/cache-outcomes`, `GET /stats/new-domains`, `GET /stats/new-domains/recent`, `GET /stats/runtime`, `GET /stats/upstreams` |
 | Requests     | `GET /requests` — top `(client, domain, qtype)` objects                                              |
 | Cache        | `POST /cache/flush`, `GET /cache/uncacheable` — forwarded answers that couldn't be cached, with reason + hit counts |

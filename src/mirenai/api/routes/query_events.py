@@ -31,7 +31,10 @@ def register_query_event_routes(app: Bottle) -> None:
             return err
         if limit is not None and limit <= 0:
             return error("validation_error", "Invalid request", 422, "limit must be positive")
-        rows = repo.list_recent_queries(client=ip, seconds=seconds, limit=limit)
+        try:
+            rows = repo.list_recent_queries(client=ip, seconds=seconds, limit=limit)
+        except repo.LookbackOutOfRange as exc:
+            return error("validation_error", "Invalid request", 422, str(exc))
         return {
             "status": "ok",
             "client": ip,
